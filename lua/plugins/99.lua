@@ -87,8 +87,21 @@ return {
     -- logging mechanisms within 99.  This is for more debugging purposes
     local cwd = vim.uv.cwd()
     local basename = vim.fs.basename(cwd)
+    -- 99 runs the literal command "claude" with vim.system. That bypasses
+    -- the shell, so the zsh alias "claude=claude-allseas" has no effect.
+    -- Replace the binary name with the Allseas Foundry wrapper.
+    local provider = _99.Providers.ClaudeCodeProvider
+    local build_command = provider._build_command
+    provider._build_command = function(self, query, context)
+      local command = build_command(self, query, context)
+      command[1] = "claude-allseas"
+      return command
+    end
+
     _99.setup({
-      provider = _99.Providers.ClaudeCodeProvider,
+      provider = provider,
+      -- Match the default model of the claude-allseas wrapper.
+      model = "claude-fable-5-1",
       logger = {
         level = _99.DEBUG,
         path = "/tmp/" .. basename .. ".99.debug",
